@@ -632,6 +632,7 @@
                                             </span>
                                         </div>
                                         <div class="flex items-center gap-2">
+                                            <button onclick="app.showEditMemberModal('${member.MemberID}')" class="btn-secondary px-3 py-1.5 rounded-md text-sm font-semibold ${can('edit_member') ? '' : 'opacity-50 cursor-not-allowed'}" ${can('edit_member') ? '' : 'disabled'}>Edit</button>
                                             <button onclick="alert('Update contract functionality not yet implemented.')" class="btn-secondary px-3 py-1.5 rounded-md text-sm font-semibold ${can('edit_contract') ? '' : 'opacity-50 cursor-not-allowed'}" ${can('edit_contract') ? '' : 'disabled'}>Update Contract</button>
                                             <button onclick="app.deleteMember('${member.MemberID}')" class="bg-red-500 text-white px-3 py-1.5 rounded-md text-sm font-semibold ${can('delete_member') ? '' : 'opacity-50 cursor-not-allowed'}" ${can('delete_member') ? '' : 'disabled'}>Delete</button>
                                         </div>
@@ -765,6 +766,40 @@
                     </div>
                 </div>
             `;
+        };
+
+        const renderEditMemberModal = (member) => {
+            const modalHTML = `
+            <div id="edit-member-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+                <div class="card w-full max-w-lg animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+                    <div class="p-6 border-b border-border flex justify-between items-center">
+                        <h3 class="text-xl font-bold">Edit Member Details</h3>
+                        <button onclick="app.closeModal()" class="p-2 rounded-full hover:bg-accent -mr-2"><i data-lucide="x"></i></button>
+                    </div>
+                    <div class="p-6 space-y-4 overflow-y-auto">
+                        <input type="hidden" id="edit-member-id" value="${member.MemberID}">
+                        <div><label class="block text-sm font-medium mb-1">Full Name</label><input type="text" id="edit-fullname" class="input w-full p-2" value="${member.FullName}" required></div>
+                        <div><label class="block text-sm font-medium mb-1">Birthdate</label><input type="date" id="edit-birthdate" class="input w-full p-2" value="${member.Birthdate}"></div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Gender</label>
+                            <select id="edit-gender" class="input w-full p-2">
+                                <option ${member.Gender === 'Male' ? 'selected' : ''}>Male</option>
+                                <option ${member.Gender === 'Female' ? 'selected' : ''}>Female</option>
+                                <option ${member.Gender === 'Other' ? 'selected' : ''}>Other</option>
+                            </select>
+                        </div>
+                        <div><label class="block text-sm font-medium mb-1">Phone Number(s)</label><input type="text" id="edit-phones" class="input w-full p-2" value="${member.Phones}"></div>
+                        <div><label class="block text-sm font-medium mb-1">Address</label><input type="text" id="edit-address" class="input w-full p-2" value="${member.Address}"></div>
+                    </div>
+                    <div class="p-4 bg-muted/50 border-t border-border flex justify-end gap-3 mt-auto">
+                        <button onclick="app.closeModal()" class="btn-secondary px-4 py-2 rounded-lg font-semibold">Cancel</button>
+                        <button onclick="app.saveMemberUpdate()" class="btn-primary px-4 py-2 rounded-lg font-semibold">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+            `;
+            document.getElementById('modal-placeholder').innerHTML = modalHTML;
+            lucide.createIcons();
         };
 
         const renderExpensesPage = () => {
@@ -1528,6 +1563,28 @@
                 const member = data.members.find(m => m.MemberID === memberId);
                 const contract = data.contracts.find(c => c.ContractID === contractId);
                 renderPaymentModal(member, contract, defaultDate);
+            },
+            showEditMemberModal: (memberId) => {
+                if (!can('edit_member')) return;
+                const member = data.members.find(m => m.MemberID === memberId);
+                if (member) {
+                    renderEditMemberModal(member);
+                }
+            },
+            saveMemberUpdate: () => {
+                const memberId = document.getElementById('edit-member-id').value;
+                updateAndSaveData(() => {
+                    const member = data.members.find(m => m.MemberID === memberId);
+                    if (member) {
+                        member.FullName = document.getElementById('edit-fullname').value;
+                        member.Birthdate = document.getElementById('edit-birthdate').value;
+                        member.Gender = document.getElementById('edit-gender').value;
+                        member.Phones = document.getElementById('edit-phones').value;
+                        member.Address = document.getElementById('edit-address').value;
+                    }
+                });
+                app.closeModal();
+                app.selectMember(memberId);
             },
             closeModal: () => {
                 const modal = document.querySelector('#modal-placeholder > div');
